@@ -22,6 +22,6 @@
     "explorer": "https://testnet.flopscan.io",
     "explorerAccount": "https://testnet.flopscan.io/",
     "explorerApi": null,
-    "earns": "nothing before the publicly announced activation block, which has not been announced. Earlier activity earns zero, with no backfill (Testnet FAQ, 24 November 2026)."
+    "earns": "only what Flop's current rules say. @flop_labs announced on 30 November 2026 that vouchers are live and that earlier activity earns none; flop.finance/testnet still said \"unscored\" when read that day. Check there. This kit makes no claim about rewards."
   }
 }

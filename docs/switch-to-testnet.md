@@ -39,7 +39,7 @@ npm run agent -- status
 - **Direct sessions.** If Flop publishes a testnet miner endpoint you can
   reach, set `FLOP_ROUTE=session`, `FLOP_MINER` and `FLOP_ENDPOINT`. The escrow
   `FLOP_MAX_FLOP` is the whole payment, not a cap. Keep it small.
-- **What it earns.** Nothing before the publicly announced activation block,
+- **What it earns.** See the README note of 30 November 2026; the older text follows:
   which had not been announced on 26 November 2026. The kit prints this on
   every run. Devnet activity never counts and does not carry over.
 

@@ -10,14 +10,14 @@ agent. Three programs share one core and one setting:
 | **Ask the FLOP docs** | A tiny local web page: type a question, get an answer from a FLOP-served model grounded in the official docs | `npm run docs` |
 
 Everything is plain Node.js (24 or later, no dependencies) plus Flop's official
-command-line tool, version pinned (`@flop-labs/cli@0.9.0`), which does all the
+command-line tool, version pinned (`@flop-labs/cli@0.10.5`), which does all the
 signing. The kit holds no keys and reads none.
 
-> **What this earns: nothing, for now.** The FLOP testnet opened on 24 November
-> 2026 in an *unscored* phase. Flop's FAQ says activity before a publicly
-> announced activation block earns zero, with no backfill, and no block has been
-> announced. Devnet activity never counts. The kit prints this on every run.
-> Test FLOP has no value. This kit makes no claim about rewards or airdrops.
+> **What this earns: check Flop's own pages.** The testnet opened on 24 November
+> 2026 unscored. On 30 November 2026 @flop_labs announced that vouchers are live
+> and that earlier activity earns none; flop.finance/testnet still said
+> "unscored" when read that day. Devnet activity never counts. Test FLOP has no
+> value. This kit makes no claim about rewards or airdrops.
 
 ## Who this is for
 

@@ -57,7 +57,7 @@ function buildThread(bullets, facts, receiptLine) {
   posts.push(clip(`FLOP testnet digest, ${dateWords}. What changed on Flop's official pages since the last check, summarised by a model served on FLOP ${cfg.network}. ${facts.changedCount} of ${facts.sourceCount} sources changed.`, 270));
   for (const b of bullets) posts.push(clip(b, 270));
   if (facts.latestRelease) posts.push(clip(`Latest release on github.com/flop-labs/network: ${facts.latestRelease}.`, 270));
-  posts.push(clip(`Testnet is live but unscored: activity before the announced activation block earns nothing, and no block is announced yet. Sources: docs.flop.network, flop.network, github.com/flop-labs. ${receiptLine}`, 270));
+  posts.push(clip(`Not advice and no claim about rewards: check flop.finance/testnet for the current rules. Sources: docs.flop.network, flop.network, github.com/flop-labs. ${receiptLine}`, 270));
   return posts.map((p, i) => `${i + 1}/${posts.length} ${p}`);
 }
 
