@@ -25,6 +25,20 @@ and the account says it is partly automated.
    X_ACCESS_SECRET=...
    ```
 
+   Newer developer consoles issue an OAuth 2.0 user token instead. Tick the
+   scopes `tweet.write` and "Include refresh token" (leave direct messages
+   unticked) and use these names instead:
+
+   ```
+   X_OAUTH2_ACCESS_TOKEN=...
+   X_OAUTH2_REFRESH_TOKEN=...
+   X_CLIENT_ID=...
+   X_CLIENT_SECRET=...      (only if the console shows one)
+   ```
+
+   The access token lasts about two hours; the kit renews it with the refresh
+   token and keeps the renewed pair in its state folder, owner-only.
+
    `.env` is git-ignored and the kit never prints these. Regenerate them in the
    portal if they ever leak.
 3. In your X settings, mark the account as automated ("Automated" label under
