@@ -120,6 +120,7 @@ answer. It binds to localhost; it is a testnet toy, not a service.
 npm run x -- drafts            # review queue: digest threads, replies, manual posts
 npm run x -- approve <id> && npm run x -- post <id>
 npm run x -- mentions          # answer question mentions from the official docs, via a FLOP miner
+npm run pulse                  # one post of public testnet numbers, saved as a draft; buys nothing
 ```
 
 Posts the daily digest thread, answers questions people ask your account from

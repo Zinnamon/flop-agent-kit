@@ -17,5 +17,7 @@ export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
   echo "----- agent exit code $?"
   node src/digest/digest.js
   echo "----- digest exit code $?"
+  node src/x/pulse.js
+  echo "----- pulse exit code $?"
   echo "===== $(date -u +%Y-%m-%dT%H:%M:%SZ) daily run end"
 } >> "$log" 2>&1

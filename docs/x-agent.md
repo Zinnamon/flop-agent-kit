@@ -63,6 +63,11 @@ posted at once; ungrounded ones ("the docs I have do not answer that") always
 wait for you. At most `X_MAX_REPLIES_PER_RUN` replies per run, five by default.
 Every reply ends with "(bot, from the docs)" and carries the source link.
 
+**Testnet pulse.** `npm run pulse` reads the gateway's model list, the faucet's
+public limits and the latest release, and saves one short post as a draft of
+kind `pulse`. It buys nothing and signs nothing, so it works on days when
+inference cannot be bought. The daily script runs it after the digest.
+
 **Receipts and manual posts.** `npm run x -- draft "..."` queues anything you
 write; the receipt block from `npm run agent -- receipt` pastes well.
 
