@@ -9,6 +9,7 @@
 //   flop-x approve <id>        mark a draft approved
 //   flop-x reject <id> [why]   mark a draft rejected
 //   flop-x post <id>           post an approved draft (a thread posts in order)
+//   flop-x posted <id> [link]  record that you posted an approved draft by hand
 //   flop-x draft "text" [...]  add a draft by hand, one argument per post
 //   flop-x mentions [--dry-run] answer new mentions from the docs; drafts, or posts with X_AUTO_REPLY=1
 
@@ -57,6 +58,12 @@ try {
       const ids = await postThread(d.posts);
       updateDraft(d.id, { status: 'posted', postedIds: ids });
       console.log(`Posted ${ids.length} post${ids.length === 1 ? '' : 's'}: https://x.com/i/status/${ids[0]}`);
+      break;
+    }
+    case 'posted': {
+      const d = getDraft(pos[1]);
+      if (d.status !== 'approved') throw new Error(`Draft ${d.id} is "${d.status}"; approve it first (flop-x approve ${d.id}).`);
+      console.log(formatDraft(updateDraft(d.id, { status: 'posted', note: `posted by hand${pos[2] ? ': ' + pos[2] : ''}` })));
       break;
     }
     case 'mentions': {

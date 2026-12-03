@@ -54,11 +54,16 @@ npm run x -- drafts            # the review queue
 npm run x -- show <id>         # one draft in full
 npm run x -- approve <id>      # approve
 npm run x -- post <id>         # post an approved draft; a thread posts in order
+npm run x -- posted <id> [link] # record that you pasted an approved draft into X yourself
 npm run x -- reject <id> "why" # reject
 npm run x -- draft "post 1" "post 2"   # add a draft by hand
 npm run x -- mentions --dry-run        # list new question mentions, buy nothing
 npm run x -- mentions                  # answer them from the docs and queue the replies
 ```
+
+On X's Pay Per Use plan each post through the API uses credits. With none, `post` fails with
+HTTP 402 "credits depleted". You can still use the queue: `show` the draft, paste it into X
+yourself, then `posted <id>` so the queue knows.
 
 ## How the three flows work
 
