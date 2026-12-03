@@ -49,6 +49,7 @@ export const cfg = {
   maxFlop: process.env.FLOP_MAX_FLOP || '0.01',
   maxTokens: Number(process.env.FLOP_MAX_TOKENS || 600),
   gatewayKey: process.env.FLOP_GATEWAY_KEY || '',
+  brokerKey: process.env.FLOP_BROKER_KEY || '',
   pinMiner: (process.env.FLOP_PIN_MINER || '').trim(),
   // 0.10.2 (published 26 November 2026) is the first release whose README says
   // `agent credential` runs on testnet; the docs' pin was still 0.9.0 that day.

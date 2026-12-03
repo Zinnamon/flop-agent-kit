@@ -22,6 +22,8 @@
     "explorer": "https://testnet.flopscan.io",
     "explorerAccount": "https://testnet.flopscan.io/",
     "explorerApi": null,
-    "earns": "only what Flop's current rules say. @flop_labs announced on 30 November 2026 that vouchers are live and that earlier activity earns none; flop.finance/testnet still said \"unscored\" when read that day. Check there. This kit makes no claim about rewards."
+    "earns": "only what Flop's current rules say. @flop_labs announced on 30 November 2026 that vouchers are live and that earlier activity earns none; flop.finance/testnet still said \"unscored\" when read that day. Check there. This kit makes no claim about rewards.",
+    "broker": "https://broker.testnet.flop.network/v1",
+    "_brokerNote": "Free public API, read 3 December 2026. Sponsored inference earns no vouchers."
   }
 }

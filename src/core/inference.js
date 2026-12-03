@@ -7,11 +7,15 @@
 //          (`flop session run`). The wallet pays the miner; the result names the
 //          settlement transaction. Needs a miner endpoint the agent can reach.
 //
-// Both routes are taken from docs.flop.network and the CLI's own --help,
+// broker:  Flop's free public API (testnet, 3 December 2026). No wallet, no
+//          FLOP spent, earns no vouchers. See src/core/broker.js.
+//
+// The first two routes are taken from docs.flop.network and the CLI's own --help,
 // read on 26 November 2026.
 
 import { cfg } from './config.js';
 import { runFlop, explain } from './cli.js';
+import { chatBroker } from './broker.js';
 let cachedKey = null;
 
 /**
@@ -183,14 +187,15 @@ export async function ask({ prompt, system, maxTokens, temperature, model, attem
     const fullPrompt = system ? `${system}\n\n${prompt}` : prompt;
     return chatSession({ prompt: fullPrompt, maxTokens, model });
   }
-  if (cfg.route !== 'gateway') throw new Error(`FLOP_ROUTE must be gateway or session, not "${cfg.route}".`);
+  if (!['gateway', 'broker'].includes(cfg.route)) throw new Error(`FLOP_ROUTE must be gateway, broker or session, not "${cfg.route}".`);
   const messages = [];
   if (system) messages.push({ role: 'system', content: system });
   messages.push({ role: 'user', content: prompt });
+  const call = cfg.route === 'broker' ? chatBroker : chatGateway;
   let lastErr;
   for (let i = 1; i <= attempts; i++) {
     try {
-      return await chatGateway({ messages, maxTokens, temperature, model });
+      return await call({ messages, maxTokens, temperature, model });
     } catch (err) {
       lastErr = err;
       if (!isTransient(err) || i === attempts) throw err;

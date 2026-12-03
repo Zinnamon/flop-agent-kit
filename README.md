@@ -62,7 +62,7 @@ What happens, step by step:
    (25 test FLOP, once a day per address). On testnet the CLI signs a claim
    with your keystore: `flop --network testnet --keystore … --password-env …
    faucet request` (10 test FLOP per wallet per 24 hours).
-3. **Buy.** Two routes, chosen by `FLOP_ROUTE`:
+3. **Buy.** Three routes, chosen by `FLOP_ROUTE`:
    - `gateway` (default): the OpenAI-compatible FLOP gateway. The CLI
      provisions a wallet-signed key (`flop agent credential`), held in memory
      for the run. The gateway picks an eligible miner and reports it in the
@@ -73,6 +73,11 @@ What happens, step by step:
      needs a miner endpoint you can reach; on 26 November 2026 no devnet miner
      published a public one, so the gateway route is the one that works from a
      laptop.
+   - `broker` (testnet): Flop's free public API at broker.testnet.flop.network,
+     opened on 3 December 2026. No wallet and no FLOP spent; Flop's page says
+     this sponsored inference earns no vouchers. Run `node src/core/broker.js
+     enrol` once to create the free key (stored in the state folder, mode 600),
+     and `node src/core/broker.js models` to see what it serves.
 4. **Receipt.** Network, route, model, serving miner, request or channel id,
    tokens, and links to the explorer. Receipts are saved under
    `~/.local/state/flop-agent-kit/receipts/`.
