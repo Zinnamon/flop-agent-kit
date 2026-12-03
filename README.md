@@ -130,6 +130,10 @@ switch `X_AUTO_POST_DIGEST=1` or `X_AUTO_REPLY=1` on. Needs your own X
 developer app keys in `.env`. Read [docs/x-agent.md](docs/x-agent.md) first,
 including the part about labelling the account as automated.
 
+See it running: [@flop_gl0bal](https://x.com/flop_gl0bal) posts a daily pulse and
+digest from this kit, checked by a person before each post. It is unofficial and
+not affiliated with Flop Labs.
+
 ## Switching to testnet
 
 One line in `.env`: `FLOP_NETWORK=testnet`. Read
