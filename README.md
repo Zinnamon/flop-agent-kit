@@ -10,7 +10,7 @@ agent. Three programs share one core and one setting:
 | **Ask the FLOP docs** | A tiny local web page: type a question, get an answer from a FLOP-served model grounded in the official docs | `npm run docs` |
 
 Everything is plain Node.js (24 or later, no dependencies) plus Flop's official
-command-line tool, version pinned (`@flop-labs/cli@0.10.5`), which does all the
+command-line tool, version pinned (`@flop-labs/cli@0.11.1`), which does all the
 signing. The kit holds no keys and reads none.
 
 > **What this earns: check Flop's own pages.** The testnet opened on 24 November

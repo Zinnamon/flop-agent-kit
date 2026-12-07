@@ -51,9 +51,9 @@ export const cfg = {
   gatewayKey: process.env.FLOP_GATEWAY_KEY || '',
   brokerKey: process.env.FLOP_BROKER_KEY || '',
   pinMiner: (process.env.FLOP_PIN_MINER || '').trim(),
-  // 0.10.2 (published 26 November 2026) is the first release whose README says
-  // `agent credential` runs on testnet; the docs' pin was still 0.9.0 that day.
-  cliPackage: process.env.FLOP_CLI_PACKAGE || '@flop-labs/cli@0.10.5',
+  // Testnet runtime 1014049 (7 December 2026) is refused by 0.10.5 and 0.11.0
+  // (RUNTIME_INCOMPATIBLE); 0.11.1, published that day, reads it.
+  cliPackage: process.env.FLOP_CLI_PACKAGE || '@flop-labs/cli@0.11.1',
   stateDir: expandHome(process.env.KIT_STATE_DIR || '~/.local/state/flop-agent-kit'),
   technocore: {
     url: (process.env.TECHNOCORE_URL || 'https://technocore.chat').replace(/\/$/, ''),
