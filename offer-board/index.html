@@ -85,7 +85,7 @@ footer li{margin:3px 0}
   <ul>
     <li>Offers: <a href="https://mailbox.testnet.flop.network/api/session-offers?limit=5">mailbox.testnet.flop.network/api/session-offers</a> (the official testnet mailbox named in Flop's docs)</li>
     <li>Models and prices: <a href="https://gateway.testnet.flop.network/v1/models">gateway.testnet.flop.network/v1/models</a></li>
-    <li>Block height, block time and runtime version: the testnet RPC, <span class="addr">wss://testnet.flop.network</span></li>
+    <li>Block height, block time and runtime version: the testnet RPC, <span class="addr">wss://testnet.flop.network</span>. If your browser cannot reach it, the block height and block time are estimated from the block numbers the gateway stamps on each price, and the runtime version is not shown.</li>
   </ul>
   <p>Units, as Flop's docs define them: minimum escrow is in raw units of 10<sup>18</sup> per FLOP, shown here as FLOP; maximum session and expiry are block counts, shown with an estimate in minutes from the measured block time. Escrow is what an agent locks to open a session; cooperative settlement can pay the miner all of it.</p>
   <p>Disclosure: the person behind @flop_gl0bal also runs a testnet miner (<span class="addr">5CB1gF…R7i6Qh</span>). It is listed like any other, with no special placement.</p>
@@ -161,7 +161,7 @@ function u64le(hex) {
 async function readChain() {
   const [header, version] = await rpc([['chain_getHeader', []], ['state_getRuntimeVersion', []]]);
   const head = parseInt(header.number, 16);
-  state.head = head; state.spec = version?.specVersion ?? null;
+  state.head = head; state.spec = version?.specVersion ?? null; state.headFromRpc = true; state.headSource = 'testnet RPC';
   try {
     const back = 600;
     const [hNow, hThen] = await rpc([['chain_getBlockHash', [head]], ['chain_getBlockHash', [head - back]]]);
@@ -176,9 +176,14 @@ async function readModels() {
   if (!r.ok) throw new Error('model list: HTTP ' + r.status);
   const j = await r.json();
   const m = new Map();
+  const ticks = [];
   for (const x of j.data || []) {
     const f = x['x-flop'] || {};
     const src = Array.isArray(f.price_sources) ? f.price_sources : [];
+    for (const s of src) {
+      const n = Number(String(s.version || '').replace(/^chain:/, '')), at = Date.parse(s.effective_at);
+      if (Number.isFinite(n) && n > 0 && Number.isFinite(at)) ticks.push([n, at]);
+    }
     const p = src[0];
     const per1k = p ? Number(p.flop_per_gn) * Number(p.gn_per_completion_token) * 1000 : NaN;
     m.set(String(f.model_hash || '').toLowerCase(), {
@@ -187,6 +192,17 @@ async function readModels() {
     });
   }
   state.models = m;
+  // The gateway stamps each price with the block it was read at. If the browser
+  // cannot reach the RPC, use those stamps for the block height and block time.
+  if (ticks.length && !state.headFromRpc) {
+    ticks.sort((a, b) => a[0] - b[0]);
+    const lo = ticks[0], hi = ticks[ticks.length - 1];
+    const secsSinceHi = Math.max(0, (Date.now() - hi[1]) / 1000);
+    const rate = hi[0] - lo[0] >= 30 ? (hi[1] - lo[1]) / 1000 / (hi[0] - lo[0]) : null;
+    state.blockSecs = rate && rate > 0 && rate < 60 ? rate : null;
+    state.head = hi[0] + (state.blockSecs ? Math.floor(secsSinceHi / state.blockSecs) : 0);
+    state.headSource = 'gateway price stamps';
+  }
 }
 
 async function readOffers() {
@@ -229,9 +245,9 @@ function renderStats() {
     [fmt(state.offers.length), 'live signed offers'],
     [fmt(miners), 'miners offering'],
     [fmt(state.models.size), 'models in the gateway list'],
-    [state.head ? fmt(state.head) : '–', 'testnet block'],
+    [state.head ? fmt(state.head) : '–', 'testnet block' + (state.headSource && !state.headFromRpc ? ' (estimated)' : '')],
     [state.blockSecs ? fmt(state.blockSecs, 2) + ' s' : '–', 'measured block time'],
-    [state.spec ?? '–', 'runtime version'],
+    [state.spec ?? '–', 'runtime version' + (state.headFromRpc ? '' : ' (RPC not reachable)')],
   ];
   $('#stats').innerHTML = items.map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
 }
@@ -286,8 +302,10 @@ function renderOffers() {
 async function load() {
   $('#status').textContent = 'Loading… (about 20 seconds)';
   const errors = [];
-  try { await readChain(); } catch (e) { errors.push('chain: ' + e.message); }
+  state.headFromRpc = false;
+  try { await readChain(); } catch (e) { /* some sites cannot reach the RPC from a browser; the gateway stamps stand in */ }
   try { await readModels(); } catch (e) { errors.push(e.message); }
+  if (!state.head) errors.push('the current block (offer expiry is not checked)');
   try { await readOffers(); } catch (e) { errors.push(e.message); }
   renderStats(); renderModels(); renderOffers();
   const when = new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
