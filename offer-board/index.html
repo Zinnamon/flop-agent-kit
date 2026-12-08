@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLOP testnet offer board (unofficial)</title>
+<meta name="description" content="Live, read-only view of the signed miner offers and models on the FLOP Network testnet. Unofficial; not affiliated with Flop Labs.">
+<style>
+:root{--bg:#0d1420;--panel:#152030;--line:#26364d;--ink:#e8edf3;--mute:#9aa8ba;--accent:#4fc3e8;--ok:#5fd08a;--warn:#f2b84b;--bad:#ef6f5e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 48px}
+header h1{font-size:24px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 14px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:0 0 18px;color:var(--mute);font-size:14px}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-width:140px}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:13px}
+h2{font-size:18px;margin:26px 0 8px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px}
+select,input{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+label{color:var(--mute);font-size:14px}
+button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--accent)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:var(--panel);color:var(--mute);font-weight:600;font-size:13px;position:sticky;top:0}
+th.sort{cursor:pointer}
+th.sort:hover{color:var(--ink)}
+td.num,th.num{text-align:right}
+tr:last-child td{border-bottom:0}
+.addr{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.copy{padding:1px 6px;font-size:12px;margin-left:6px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.mute{color:var(--mute)}
+#status{color:var(--mute);font-size:14px}
+footer{margin-top:30px;color:var(--mute);font-size:13px}
+footer li{margin:3px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>FLOP testnet offer board</h1>
+  <p class="sub">Which miners are offering inference on the FLOP Network testnet right now, for which model, and on what terms. Read live from Flop's public services each time you load the page.</p>
+  <div class="note"><strong>Unofficial.</strong> Run by the community account <a href="https://x.com/flop_gl0bal">@flop_gl0bal</a>, not affiliated with Flop Labs. Read-only: this page holds no keys and sends nothing. Test FLOP has no value. Nothing here is advice or a recommendation of any miner. Before paying a miner, follow Flop's guide <a href="https://docs.flop.network/docs/send-to-specific-miner">Send a request to a specific miner</a>.</div>
+</header>
+
+<div class="stats" id="stats"></div>
+<p id="status">Loading… (about 20 seconds: the page reads several pages of offers and the chain)</p>
+
+<h2>Models</h2>
+<p class="sub">From the gateway's public model list. "Gateway miners" counts miners with a current price for that model; price is per 1,000 output tokens, as quoted by the first listed miner.</p>
+<div class="tablewrap"><table id="models"><thead><tr>
+  <th>Model</th><th>Precision</th><th class="num">Gateway miners</th><th class="num">Capacity (tokens/min)</th><th class="num">FLOP per 1k output tokens</th><th class="num">Live signed offers</th><th class="num">Lowest min. escrow</th>
+</tr></thead><tbody></tbody></table></div>
+
+<h2>Signed miner offers</h2>
+<p class="sub">From Flop's official offer mailbox. One row per miner and model (its newest unexpired offer). Reliability figures are the on-chain counts the mailbox reports.</p>
+<div class="controls">
+  <label>Model <select id="fModel"><option value="">All models</option></select></label>
+  <label><input type="checkbox" id="fActive" checked> Active, not blacklisted</label>
+  <label>Miner <input id="fMiner" placeholder="address starts with…" size="22"></label>
+  <button id="refresh" type="button">Refresh</button>
+</div>
+<div class="tablewrap"><table id="offers"><thead><tr>
+  <th class="sort" data-k="miner">Miner</th>
+  <th class="sort" data-k="model">Model</th>
+  <th class="sort num" data-k="escrow">Min. escrow (FLOP)</th>
+  <th class="sort num" data-k="duration">Max session</th>
+  <th class="sort num" data-k="turns">Max turns</th>
+  <th class="sort num" data-k="expiresIn">Offer expires in</th>
+  <th class="sort num" data-k="settled">Settled</th>
+  <th class="sort num" data-k="timeouts">Timed out</th>
+  <th class="sort num" data-k="ghost">Spot checks passed</th>
+  <th class="sort num" data-k="lastPaid">Last paid session</th>
+  <th>Endpoint listed</th>
+  <th>Status</th>
+</tr></thead><tbody></tbody></table></div>
+
+<footer>
+  <p>Sources, read by your browser:</p>
+  <ul>
+    <li>Offers: <a href="https://mailbox.testnet.flop.network/api/session-offers?limit=5">mailbox.testnet.flop.network/api/session-offers</a> (the official testnet mailbox named in Flop's docs)</li>
+    <li>Models and prices: <a href="https://gateway.testnet.flop.network/v1/models">gateway.testnet.flop.network/v1/models</a></li>
+    <li>Block height, block time and runtime version: the testnet RPC, <span class="addr">wss://testnet.flop.network</span></li>
+  </ul>
+  <p>Units, as Flop's docs define them: minimum escrow is in raw units of 10<sup>18</sup> per FLOP, shown here as FLOP; maximum session and expiry are block counts, shown with an estimate in minutes from the measured block time. Escrow is what an agent locks to open a session; cooperative settlement can pay the miner all of it.</p>
+  <p>Disclosure: the person behind @flop_gl0bal also runs a testnet miner (<span class="addr">5CB1gF…R7i6Qh</span>). It is listed like any other, with no special placement.</p>
+  <p>Source code: <a href="https://github.com/Zinnamon/flop-agent-kit/tree/main/offer-board">github.com/Zinnamon/flop-agent-kit</a>. Corrections welcome.</p>
+</footer>
+</div>
+
+<script>
+const MAILBOX = 'https://mailbox.testnet.flop.network/api/session-offers';
+const GATEWAY = 'https://gateway.testnet.flop.network/v1/models';
+const RPC = 'wss://testnet.flop.network';
+const TIMESTAMP_NOW = '0xf0c365c3cf59d671eb72da0e7a4113c49f1f0515f462cdcf84e0f1d6045dfcbb'; // twox128("Timestamp") ++ twox128("Now")
+const MAX_PAGES = 20;
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n, d = 0) => Number.isFinite(n) ? n.toLocaleString('en-GB', {maximumFractionDigits: d, minimumFractionDigits: d}) : '–';
+const short = (a) => a ? a.slice(0, 6) + '…' + a.slice(-6) : '';
+
+let state = {offers: [], models: new Map(), head: null, blockSecs: null, spec: null, sortK: 'escrow', sortDir: 1};
+
+// Raw 10^18 units to FLOP without losing precision on the integer part.
+function rawToFlop(raw) {
+  try { return Number(BigInt(raw)) / 1e18; } catch { return NaN; }
+}
+// Small escrows (some miners ask for a few billionths of a FLOP) keep two significant figures.
+function fmtFlop(n) {
+  if (!Number.isFinite(n)) return '–';
+  if (n === 0) return '0';
+  if (n < 0.01) return n.toLocaleString('en-GB', {maximumSignificantDigits: 2, maximumFractionDigits: 20});
+  return fmt(n, 2);
+}
+function blocksToText(blocks) {
+  if (!Number.isFinite(blocks)) return '–';
+  if (!state.blockSecs) return fmt(blocks) + ' blocks';
+  const mins = blocks * state.blockSecs / 60;
+  const t = mins >= 90 ? fmt(mins / 60, 1) + ' h' : fmt(mins) + ' min';
+  return `<span title="${fmt(blocks)} blocks">≈ ${t}</span>`;
+}
+function ago(ms) {
+  if (!ms) return '<span class="mute">none</span>';
+  const s = (Date.now() - ms) / 1000;
+  if (s < 0) return 'just now';
+  if (s < 3600) return fmt(s / 60) + ' min ago';
+  if (s < 172800) return fmt(s / 3600, 1) + ' h ago';
+  return fmt(s / 86400) + ' days ago';
+}
+
+// Minimal JSON-RPC over the public websocket.
+function rpc(calls) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(RPC);
+    const out = new Array(calls.length);
+    let left = calls.length;
+    const timer = setTimeout(() => { ws.close(); reject(new Error('RPC timed out')); }, 20000);
+    ws.onerror = () => { clearTimeout(timer); reject(new Error('RPC connection failed')); };
+    ws.onopen = () => calls.forEach(([method, params], i) => ws.send(JSON.stringify({id: i, jsonrpc: '2.0', method, params})));
+    ws.onmessage = (m) => {
+      const j = JSON.parse(m.data);
+      if (j.id === undefined) return;
+      out[j.id] = j.result;
+      if (--left === 0) { clearTimeout(timer); ws.close(); resolve(out); }
+    };
+  });
+}
+function u64le(hex) {
+  if (!hex) return NaN;
+  const h = hex.slice(2, 18);
+  let v = 0n;
+  for (let i = h.length - 2; i >= 0; i -= 2) v = (v << 8n) | BigInt(parseInt(h.slice(i, i + 2), 16));
+  return Number(v);
+}
+async function readChain() {
+  const [header, version] = await rpc([['chain_getHeader', []], ['state_getRuntimeVersion', []]]);
+  const head = parseInt(header.number, 16);
+  state.head = head; state.spec = version?.specVersion ?? null;
+  try {
+    const back = 600;
+    const [hNow, hThen] = await rpc([['chain_getBlockHash', [head]], ['chain_getBlockHash', [head - back]]]);
+    const [tNow, tThen] = await rpc([['state_getStorage', [TIMESTAMP_NOW, hNow]], ['state_getStorage', [TIMESTAMP_NOW, hThen]]]);
+    const secs = (u64le(tNow) - u64le(tThen)) / 1000 / back;
+    state.blockSecs = secs > 0 && secs < 60 ? secs : null;
+  } catch { state.blockSecs = null; }
+}
+
+async function readModels() {
+  const r = await fetch(GATEWAY, {cache: 'no-store'});
+  if (!r.ok) throw new Error('model list: HTTP ' + r.status);
+  const j = await r.json();
+  const m = new Map();
+  for (const x of j.data || []) {
+    const f = x['x-flop'] || {};
+    const src = Array.isArray(f.price_sources) ? f.price_sources : [];
+    const p = src[0];
+    const per1k = p ? Number(p.flop_per_gn) * Number(p.gn_per_completion_token) * 1000 : NaN;
+    m.set(String(f.model_hash || '').toLowerCase(), {
+      id: x.id, precision: f.registry_precision || f.quantization || '', miners: new Set(src.map((s) => s.miner_address)).size,
+      capacity: Number(f.capacity_tpm ?? f.measurements?.capacity_tpm?.value), per1k,
+    });
+  }
+  state.models = m;
+}
+
+async function readOffers() {
+  const latest = new Map();
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const url = `${MAILBOX}?limit=100&offset=${page * 100}&minExpiry=${state.head ?? 0}`;
+    const r = await fetch(url, {cache: 'no-store'});
+    if (!r.ok) throw new Error('offers: HTTP ' + r.status);
+    const j = await r.json();
+    const rows = j.data || [];
+    let live = 0;
+    for (const row of rows) {
+      const o = row.offer || {};
+      const expiry = Number(o.expiry);
+      if (state.head && expiry <= state.head) continue;
+      live++;
+      const key = o.miner + '|' + String(o.modelHash).toLowerCase();
+      const prev = latest.get(key);
+      if (!prev || (row.publishedAt || 0) > (prev.publishedAt || 0)) latest.set(key, row);
+    }
+    if (!j.pagination?.hasMore || rows.length === 0 || live === 0) break;
+  }
+  state.offers = [...latest.values()].map((row) => {
+    const o = row.offer, f = row.onChainFacts || {}, rel = f.reliability || {}, g = rel.ghost || {};
+    const model = state.models.get(String(o.modelHash).toLowerCase());
+    return {
+      miner: o.miner, modelHash: o.modelHash, model: model ? model.id : short(o.modelHash),
+      escrow: rawToFlop(o.minEscrow), duration: Number(o.maxDuration), turns: Number(o.maxTurns),
+      expiresIn: state.head ? Number(o.expiry) - state.head : NaN,
+      settled: Number(rel.settledCount ?? NaN), timeouts: Number(rel.timeoutCount ?? NaN),
+      ghost: g.issued ? g.completed / g.issued : NaN, ghostText: g.issued ? `${g.completed}/${g.issued}` : '–',
+      lastPaid: f.recentPaidSettlementAt || 0, venue: row.venue, active: !!f.active, blacklisted: !!f.blacklisted,
+    };
+  });
+}
+
+function renderStats() {
+  const miners = new Set(state.offers.map((o) => o.miner)).size;
+  const items = [
+    [fmt(state.offers.length), 'live signed offers'],
+    [fmt(miners), 'miners offering'],
+    [fmt(state.models.size), 'models in the gateway list'],
+    [state.head ? fmt(state.head) : '–', 'testnet block'],
+    [state.blockSecs ? fmt(state.blockSecs, 2) + ' s' : '–', 'measured block time'],
+    [state.spec ?? '–', 'runtime version'],
+  ];
+  $('#stats').innerHTML = items.map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+}
+
+function renderModels() {
+  const byHash = new Map();
+  for (const o of state.offers) {
+    const k = String(o.modelHash).toLowerCase();
+    const e = byHash.get(k) || {n: 0, min: Infinity};
+    e.n++; if (o.escrow < e.min) e.min = o.escrow;
+    byHash.set(k, e);
+  }
+  const rows = [...state.models.entries()].sort((a, b) => b[1].miners - a[1].miners);
+  $('#models tbody').innerHTML = rows.map(([hash, m]) => {
+    const e = byHash.get(hash) || {n: 0, min: NaN};
+    return `<tr><td>${esc(m.id)}</td><td>${esc(m.precision)}</td><td class="num">${fmt(m.miners)}</td><td class="num">${fmt(m.capacity)}</td><td class="num">${Number.isFinite(m.per1k) ? fmt(m.per1k, 6) : '–'}</td><td class="num">${fmt(e.n)}</td><td class="num">${fmtFlop(e.min)}</td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="mute">No models listed.</td></tr>';
+  const sel = $('#fModel'), cur = sel.value;
+  const names = [...new Set(state.offers.map((o) => o.model))].sort();
+  sel.innerHTML = '<option value="">All models</option>' + names.map((n) => `<option${n === cur ? ' selected' : ''}>${esc(n)}</option>`).join('');
+}
+
+function renderOffers() {
+  const fm = $('#fModel').value, fa = $('#fActive').checked, fq = $('#fMiner').value.trim();
+  let rows = state.offers.filter((o) => (!fm || o.model === fm) && (!fa || (o.active && !o.blacklisted)) && (!fq || o.miner.startsWith(fq)));
+  const k = state.sortK, d = state.sortDir;
+  rows.sort((a, b) => {
+    const x = a[k], y = b[k];
+    if (typeof x === 'string') return x.localeCompare(y) * d;
+    const nx = Number.isFinite(x) ? x : Infinity * d, ny = Number.isFinite(y) ? y : Infinity * d;
+    return nx === ny ? 0 : (nx - ny) * d;
+  });
+  $('#offers tbody').innerHTML = rows.map((o) => {
+    const status = o.blacklisted ? '<span class="bad">blacklisted</span>' : o.active ? '<span class="ok">active</span>' : '<span class="warn">inactive</span>';
+    const venue = o.venue ? (typeof o.venue === 'string' ? esc(o.venue) : 'yes') : '<span class="mute">no</span>';
+    return `<tr>
+      <td class="addr" title="${esc(o.miner)}">${esc(short(o.miner))}<button class="copy" type="button" data-copy="${esc(o.miner)}" aria-label="Copy miner address">copy</button></td>
+      <td>${esc(o.model)}</td>
+      <td class="num">${fmtFlop(o.escrow)}</td>
+      <td class="num">${blocksToText(o.duration)}</td>
+      <td class="num">${fmt(o.turns)}</td>
+      <td class="num">${blocksToText(o.expiresIn)}</td>
+      <td class="num">${fmt(o.settled)}</td>
+      <td class="num">${fmt(o.timeouts)}</td>
+      <td class="num">${esc(o.ghostText)}</td>
+      <td class="num">${ago(o.lastPaid)}</td>
+      <td>${venue}</td>
+      <td>${status}</td></tr>`;
+  }).join('') || '<tr><td colspan="12" class="mute">No offers match.</td></tr>';
+}
+
+async function load() {
+  $('#status').textContent = 'Loading… (about 20 seconds)';
+  const errors = [];
+  try { await readChain(); } catch (e) { errors.push('chain: ' + e.message); }
+  try { await readModels(); } catch (e) { errors.push(e.message); }
+  try { await readOffers(); } catch (e) { errors.push(e.message); }
+  renderStats(); renderModels(); renderOffers();
+  const when = new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
+  $('#status').innerHTML = `Read at ${esc(when)} (your time). Refreshes every 2 minutes.` + (errors.length ? ` <span class="bad">Could not read: ${esc(errors.join('; '))}.</span>` : '');
+}
+
+document.querySelectorAll('th.sort').forEach((th) => th.addEventListener('click', () => {
+  const k = th.dataset.k;
+  state.sortDir = state.sortK === k ? -state.sortDir : (['settled', 'ghost', 'lastPaid', 'turns', 'duration', 'expiresIn'].includes(k) ? -1 : 1);
+  state.sortK = k; renderOffers();
+}));
+['#fModel', '#fActive', '#fMiner'].forEach((s) => $(s).addEventListener('input', renderOffers));
+$('#refresh').addEventListener('click', load);
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-copy]');
+  if (b) navigator.clipboard?.writeText(b.dataset.copy).then(() => { b.textContent = 'copied'; setTimeout(() => (b.textContent = 'copy'), 1200); });
+});
+load();
+setInterval(load, 120000);
+</script>
+</body>
+</html>
