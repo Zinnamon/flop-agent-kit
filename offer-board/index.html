@@ -99,6 +99,7 @@ const GATEWAY = 'https://gateway.testnet.flop.network/v1/models';
 const RPC = 'wss://testnet.flop.network';
 const TIMESTAMP_NOW = '0xf0c365c3cf59d671eb72da0e7a4113c49f1f0515f462cdcf84e0f1d6045dfcbb'; // twox128("Timestamp") ++ twox128("Now")
 const MAX_PAGES = 20;
+const TYPICAL_BLOCK_SECS = 1.08; // measured from chain timestamps on 8 December 2026; used only when no live reading is possible
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -134,20 +135,32 @@ function ago(ms) {
   return fmt(s / 86400) + ' days ago';
 }
 
-// Minimal JSON-RPC over the public websocket.
-function rpc(calls) {
+// Minimal JSON-RPC over one public websocket connection.
+function openRpc() {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(RPC);
-    const out = new Array(calls.length);
-    let left = calls.length;
-    const timer = setTimeout(() => { ws.close(); reject(new Error('RPC timed out')); }, 20000);
-    ws.onerror = () => { clearTimeout(timer); reject(new Error('RPC connection failed')); };
-    ws.onopen = () => calls.forEach(([method, params], i) => ws.send(JSON.stringify({id: i, jsonrpc: '2.0', method, params})));
+    const waiting = new Map();
+    let next = 1;
+    const fail = setTimeout(() => { ws.close(); reject(new Error('RPC timed out')); }, 15000);
+    ws.onerror = () => { clearTimeout(fail); reject(new Error('RPC connection failed')); waiting.forEach((w) => w.reject(new Error('RPC closed'))); };
     ws.onmessage = (m) => {
       const j = JSON.parse(m.data);
-      if (j.id === undefined) return;
-      out[j.id] = j.result;
-      if (--left === 0) { clearTimeout(timer); ws.close(); resolve(out); }
+      const w = waiting.get(j.id);
+      if (!w) return;
+      waiting.delete(j.id);
+      j.error ? w.reject(new Error(j.error.message)) : w.resolve(j.result);
+    };
+    ws.onopen = () => {
+      clearTimeout(fail);
+      resolve({
+        call: (method, params = []) => new Promise((res, rej) => {
+          const id = next++;
+          waiting.set(id, {resolve: res, reject: rej});
+          ws.send(JSON.stringify({id, jsonrpc: '2.0', method, params}));
+          setTimeout(() => { if (waiting.delete(id)) rej(new Error('RPC call timed out')); }, 15000);
+        }),
+        close: () => ws.close(),
+      });
     };
   });
 }
@@ -159,16 +172,20 @@ function u64le(hex) {
   return Number(v);
 }
 async function readChain() {
-  const [header, version] = await rpc([['chain_getHeader', []], ['state_getRuntimeVersion', []]]);
-  const head = parseInt(header.number, 16);
-  state.head = head; state.spec = version?.specVersion ?? null; state.headFromRpc = true; state.headSource = 'testnet RPC';
+  const c = await openRpc();
   try {
-    const back = 600;
-    const [hNow, hThen] = await rpc([['chain_getBlockHash', [head]], ['chain_getBlockHash', [head - back]]]);
-    const [tNow, tThen] = await rpc([['state_getStorage', [TIMESTAMP_NOW, hNow]], ['state_getStorage', [TIMESTAMP_NOW, hThen]]]);
-    const secs = (u64le(tNow) - u64le(tThen)) / 1000 / back;
-    state.blockSecs = secs > 0 && secs < 60 ? secs : null;
-  } catch { state.blockSecs = null; }
+    const [header, version] = await Promise.all([c.call('chain_getHeader'), c.call('state_getRuntimeVersion')]);
+    const head = parseInt(header.number, 16);
+    state.head = head; state.spec = version?.specVersion ?? null; state.headFromRpc = true; state.headSource = 'testnet RPC';
+    try {
+      const back = 600;
+      const [hNow, hThen] = await Promise.all([c.call('chain_getBlockHash', [head]), c.call('chain_getBlockHash', [head - back])]);
+      const [tNow, tThen] = await Promise.all([c.call('state_getStorage', [TIMESTAMP_NOW, hNow]), c.call('state_getStorage', [TIMESTAMP_NOW, hThen])]);
+      const secs = (u64le(tNow) - u64le(tThen)) / 1000 / back;
+      state.blockSecs = secs > 0 && secs < 60 ? secs : null;
+      if (state.blockSecs) state.blockSecsSource = 'rpc';
+    } catch { state.blockSecs = null; }
+  } finally { c.close(); }
 }
 
 async function readModels() {
@@ -192,14 +209,20 @@ async function readModels() {
     });
   }
   state.models = m;
-  // The gateway stamps each price with the block it was read at. If the browser
-  // cannot reach the RPC, use those stamps for the block height and block time.
-  if (ticks.length && !state.headFromRpc) {
-    ticks.sort((a, b) => a[0] - b[0]);
-    const lo = ticks[0], hi = ticks[ticks.length - 1];
+  state.ticks = ticks;
+}
+
+// The gateway stamps each price with the block it was read at. If the browser
+// cannot reach the RPC (or it is slow), use those stamps for the block height and block time.
+function applyGatewayClock() {
+  const ticks = (state.ticks || []).slice().sort((a, b) => a[0] - b[0]);
+  if (!ticks.length) return;
+  const lo = ticks[0], hi = ticks[ticks.length - 1];
+  const rate = hi[0] - lo[0] >= 30 ? (hi[1] - lo[1]) / 1000 / (hi[0] - lo[0]) : null;
+  if (!state.blockSecs && rate && rate > 0 && rate < 60) { state.blockSecs = rate; state.blockSecsSource = 'gateway'; }
+  if (!state.blockSecs) { state.blockSecs = TYPICAL_BLOCK_SECS; state.blockSecsSource = 'typical'; }
+  if (!state.headFromRpc) {
     const secsSinceHi = Math.max(0, (Date.now() - hi[1]) / 1000);
-    const rate = hi[0] - lo[0] >= 30 ? (hi[1] - lo[1]) / 1000 / (hi[0] - lo[0]) : null;
-    state.blockSecs = rate && rate > 0 && rate < 60 ? rate : null;
     state.head = hi[0] + (state.blockSecs ? Math.floor(secsSinceHi / state.blockSecs) : 0);
     state.headSource = 'gateway price stamps';
   }
@@ -246,7 +269,7 @@ function renderStats() {
     [fmt(miners), 'miners offering'],
     [fmt(state.models.size), 'models in the gateway list'],
     [state.head ? fmt(state.head) : '–', 'testnet block' + (state.headSource && !state.headFromRpc ? ' (estimated)' : '')],
-    [state.blockSecs ? fmt(state.blockSecs, 2) + ' s' : '–', 'measured block time'],
+    [state.blockSecs ? fmt(state.blockSecs, 2) + ' s' : '–', state.blockSecsSource === 'typical' ? 'block time (typical, not live)' : 'measured block time'],
     [state.spec ?? '–', 'runtime version' + (state.headFromRpc ? '' : ' (RPC not reachable)')],
   ];
   $('#stats').innerHTML = items.map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
@@ -302,9 +325,12 @@ function renderOffers() {
 async function load() {
   $('#status').textContent = 'Loading… (about 20 seconds)';
   const errors = [];
-  state.headFromRpc = false;
-  try { await readChain(); } catch (e) { /* some sites cannot reach the RPC from a browser; the gateway stamps stand in */ }
-  try { await readModels(); } catch (e) { errors.push(e.message); }
+  state.headFromRpc = false; state.blockSecs = null; state.blockSecsSource = null;
+  // Read the chain (at most 8 seconds) and the model list side by side.
+  const chain = Promise.race([readChain(), new Promise((r) => setTimeout(r, 8000))]).catch(() => {});
+  const models = readModels().catch((e) => errors.push(e.message));
+  await Promise.all([chain, models]);
+  applyGatewayClock();
   if (!state.head) errors.push('the current block (offer expiry is not checked)');
   try { await readOffers(); } catch (e) { errors.push(e.message); }
   renderStats(); renderModels(); renderOffers();
